@@ -7,21 +7,22 @@
    - Persistance: fichier (cordova-plugin-file) ou localStorage en navigateur
 ================================ */
 
-/* --- Constantes --- */
-// URL de l'API Tyradex (docs: https://tyradex.vercel.app/)
+/* ---------- Constantes & utilitaires ---------- */
+
+// URL de l'API Tyradex
 const API_BASE = 'https://tyradex.vercel.app/api/v1/pokemon/';
-// Nombre total de questions
+// Nombre de questions par partie
 const TOTAL_Q = 10;
-// Nom du fichier si plugin File (Android/iOS)
+// Nom du fichier lorsqu'on utilise cordova-plugin-file
 const DB_FILE = 'scores.json';
 
-/* --- Helpers DOM / format --- */
-// Sélecteurs pratiques
+// Raccourcis DOM (syntaxe courte)
 const $ = (s) => document.querySelector(s);
 const byId = (id) => document.getElementById(id);
 
-// Affiche une "écran" (section) et cache les autres.
-// IMPORTANT : l'HTML doit avoir des sections avec id="screen-xxx" et class="screen".
+// Affiche un écran et masque les autres.
+// Astuce : on garde le même HTML et on bascule juste la classe .active.
+// ⚠️ Les IDs doivent être "screen-home", "screen-quiz", etc.
 function show(screenName) {
   ['home', 'quiz', 'result', 'leaderboard'].forEach(n =>
     byId(`screen-${n}`).classList.remove('active')
@@ -37,61 +38,69 @@ function fmt(ms) {
   return `${m}:${s}`;
 }
 
-// Échappe les caractères HTML (sécurité affichage pseudo)
+// Sécurise un texte pour l’afficher dans du HTML (évite XSS)
 function escapeHtml(str) {
   return String(str).replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[c]));
 }
 
-/* --- État de l'app (mémoire vive) --- */
-// On regroupe tout ce qui évolue pendant une partie
+/* ---------- État de l’application ---------- */
+
+// Tout ce qui évolue pendant une partie est centralisé ici.
+// Remarque : New Set() nous sert à éviter de reposer 2 fois le même Pokémon.
 let state = {
-  qIndex: 0,        // index question en cours (0..TOTAL_Q-1)
-  score: 0,         // nb de réponses correctes
-  startMs: 0,       // timestamp de début (ms)
-  elapsedMs: 0,     // durée totale (ms) enregistrée à la fin
-  current: null,    // pokemon courant { id, name, imgUrl }
-  askedIds: new Set() // ids déjà tirés (éviter doublons)
+  qIndex: 0,        // index de la question courante (0..TOTAL_Q-1)
+  score: 0,         // bonnes réponses
+  startMs: 0,       // départ du chrono
+  elapsedMs: 0,     // durée totale (définie à la fin)
+  current: null,    // Pokémon courant { id, name, imgUrl }
+  askedIds: new Set()
 };
 
-let timerInt = null;  // interval du timer (pour l'arrêter proprement)
+let timerInt = null;  // identifiant de setInterval pour le timer
 
-/* --- Timer (affiche mm:ss en haut du quiz) --- */
+/* ---------- Timer ---------- */
+
 function startTimer() {
   state.startMs = Date.now();
   byId('timer').textContent = '00:00';
-  // Toutes les 300 ms, on met à jour l'affichage.
+
+  // 500 ms suffit, inutile de rafraîchir trop souvent (perf batterie/GPU).
   timerInt = setInterval(() => {
     byId('timer').textContent = fmt(Date.now() - state.startMs);
-  }, 300);
+  }, 500);
 }
+
 function stopTimer() {
   if (timerInt) clearInterval(timerInt);
   timerInt = null;
   state.elapsedMs = Date.now() - state.startMs;
 }
 
-/* --- Tirage & API Tyradex --- */
-// Tirage d'un identifiant "plausible" (la plupart des ids 1..1025 existent).
-function randId() { return Math.floor(Math.random() * 1025) + 1; }
+/* ---------- Tirage & API Tyradex ---------- */
 
-// Charge un Pokémon aléatoire non encore demandé.
-// - Sélectionne un ID
-// - Appelle l'API
-// - Récupère nom (fr/en) + sprite
-// - Met l'image en NB (class "bw") pour le mode "devine"
+// Renvoie un ID plausible (la majorité entre 1..1025 existent).
+// Note : si l’API évolue, change la borne.
+function randId() {
+  return Math.floor(Math.random() * 1025) + 1;
+}
+
+// Charge un Pokémon non déjà posé.
+// Points importants :
+// - do/while jusqu’à trouver un ID non tiré (Set pour éviter doublons).
+// - fetch avec await → l’appel est asynchrone ; on gère l’erreur si !res.ok.
+// - fallback sur les champs name.{fr|en} et sprites.{regular|default}.
 async function fetchPokemon() {
   let id;
   do { id = randId(); } while (state.askedIds.has(id));
   state.askedIds.add(id);
-
-  // Appel API (cache désactivé pour éviter des soucis)
+  
   const res = await fetch(API_BASE + id, { cache: 'no-cache' });
   if (!res.ok) throw new Error('API error');
-  const data = await res.json();
 
-  // Sélectionne un nom correct + une image
+  const data = await res.json();
+  
   const name = (data?.name?.fr || data?.name?.en || data?.name || '')
     .toString().trim().toLowerCase();
   const img = data?.sprites?.regular || data?.sprites?.default || '';
@@ -101,33 +110,45 @@ async function fetchPokemon() {
   state.current = { id, name, imgUrl: img };
 
   const imgEl = byId('poke-img');
+  // Hints de perf pour WebView/navigateur (non bloquants si non supportés)
+  imgEl.decoding = 'async';
+  imgEl.loading  = 'eager';
+
   imgEl.src = img;
-  // Filtre NB : à gérer côté CSS (ex: .bw { filter: grayscale(1) contrast(120%); })
+  // NB pendant la question : défini dans le CSS (.bw => grayscale/contrast)
   imgEl.classList.add('bw');
+
+  // Optionnel (silencieux si non supporté) : pré-décoder pour éviter un flash
+  imgEl.decode?.().catch(() => {});
 }
 
-/* --- Flux Quiz --- */
-// Prépare l'écran pour la question suivante (vidage feedback/champ, compteur, puis fetch)
+/* ---------- Flux du Quiz ---------- */
+
+// Prépare l’UI puis va chercher un Pokémon.
+// Astuce UX : on vide feedback + champ avant le nouveau fetch.
 async function nextQuestion() {
   byId('feedback').textContent = '';
   byId('answer').value = '';
   byId('count').textContent = `Question ${state.qIndex + 1}/${TOTAL_Q}`;
 
   try {
-    await fetchPokemon();
+    await fetchPokemon();  // ⚠️ await → la fonction est async
   } catch (e) {
     console.error(e);
     byId('feedback').textContent = 'Erreur API – réessayez';
   }
 }
 
-// Lors de la validation : compare, affiche correction, révèle l'image couleur,
-// puis soit on montre le résultat final, soit on attend 4s et on passe à la suivante.
+// Soumission d’une réponse :
+// 1) on compare (en minuscules)
+// 2) on affiche la correction
+// 3) on retire le NB → image en couleur
+// 4) on passe à la suivante après 4s (ou écran de fin si dernière)
 async function submitAnswer(e) {
-  e.preventDefault();
+  e.preventDefault(); // évite le rechargement de page (comportement par défaut d’un <form>)
 
   const entry = byId('answer').value.trim().toLowerCase();
-  if (!entry || !state.current) return;
+  if (!entry || !state.current) return; // garde-fou
 
   const ok = entry === state.current.name;
 
@@ -138,40 +159,49 @@ async function submitAnswer(e) {
     byId('feedback').textContent = `❌ Mauvais… C’était : ${state.current.name}`;
   }
 
-  // Révèle l’image en couleur (on enlève la classe NB)
+  // Révèle l’image (retire le filtre NB)
   byId('poke-img').classList.remove('bw');
 
-  // Passe à la prochaine question (ou fin)
   state.qIndex++;
 
   if (state.qIndex >= TOTAL_Q) {
-    // Fin du quiz → on stoppe le timer, on affiche l'écran résultat
+    // Fin de partie
     stopTimer();
     byId('final-score').textContent = `Score: ${state.score}/${TOTAL_Q}`;
     byId('final-time').textContent = `Temps: ${fmt(state.elapsedMs)}`;
     show('result');
+
+    // Petite optimisation : si tu veux, tu peux pause la vidéo de fond ici.
+    // document.getElementById('bgVideo')?.pause();
   } else {
-    // ⏳ Pause de 4 secondes pour laisser le joueur voir la correction
+    // Pause 4 secondes pour laisser le temps de lire la correction
     setTimeout(() => nextQuestion(), 4000);
   }
 }
 
-// Démarre une nouvelle partie : reset état, écran quiz, timer + première question
+// Démarre une partie propre (reset total de l’état)
 function startGame() {
-  state = { qIndex: 0, score: 0, startMs: 0, elapsedMs: 0, current: null, askedIds: new Set() };
+  state = {
+    qIndex: 0,
+    score: 0,
+    startMs: 0,
+    elapsedMs: 0,
+    current: null,
+    askedIds: new Set()
+  };
   show('quiz');
   startTimer();
   nextQuestion();
 }
 
-/* --- Persistance (Classement) --- */
-/* Deux implémentations :
-   - Cordova plugin File (si dispo et pas en 'browser')
-   - Fallback navigateur: localStorage
-   L'API unifiée loadScores/saveScores/clearScores choisit automatiquement.
+/* ---------- Persistance (classement) ---------- */
+/* On expose une “API” maison (loadScores/saveScores/clearScores) qui
+   choisit automatiquement la meilleure implémentation :
+   - Fichier natif via cordova-plugin-file (sur device)
+   - Sinon localStorage (en navigateur / émulateur)
 */
 
-// Détection présence plugin File en contexte natif
+// Détection du plugin File (vérifie cordova + dir dataDirectory)
 const hasCordovaFile = () =>
   !!(window.cordova
      && cordova.platformId !== 'browser'
@@ -179,13 +209,16 @@ const hasCordovaFile = () =>
      && cordova.file
      && cordova.file.dataDirectory);
 
-// Helpers File (Cordova) : ouvre le dataDirectory
+// --- Helpers pour File (Cordova) ---
+
+// Ouvre le dossier dataDirectory (ex: file:///data/user/0/.../files/)
 async function resolveDataDir() {
   return new Promise((resolve, reject) => {
     window.resolveLocalFileSystemURL(cordova.file.dataDirectory, resolve, reject);
   });
 }
-// Lit un FileEntry en texte
+
+// Lit le contenu texte d’un FileEntry (avec FileReader)
 async function readText(fileEntry) {
   return new Promise((resolve, reject) => {
     fileEntry.file(file => {
@@ -196,7 +229,9 @@ async function readText(fileEntry) {
     }, reject);
   });
 }
-// Charge un array de scores depuis un fichier JSON (créé si absent)
+
+// Retourne un tableau de scores depuis un fichier JSON (créé si absent).
+// NB : on catch toutes erreurs I/O et on renvoie [].
 async function loadScoresFile() {
   const dir = await resolveDataDir();
   return new Promise((resolve) => {
@@ -208,7 +243,8 @@ async function loadScoresFile() {
     }, () => resolve([]));
   });
 }
-// Écrit un array de scores dans le fichier JSON
+
+// Écrit un tableau de scores dans le fichier JSON via FileWriter.
 async function saveScoresFile(arr) {
   const dir = await resolveDataDir();
   return new Promise((resolve, reject) => {
@@ -223,32 +259,39 @@ async function saveScoresFile(arr) {
   });
 }
 
-// Fallback navigateur (localStorage)
+// --- Fallback navigateur : localStorage ---
+
 const LS_KEY = 'pokequiz_scores';
+
 function loadScoresLS() {
   try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); }
-  catch { return []; }
+  catch { return []; } // si JSON corrompu
 }
+
 function saveScoresLS(arr) {
   localStorage.setItem(LS_KEY, JSON.stringify(arr));
 }
+
 function clearScoresLS() {
   localStorage.removeItem(LS_KEY);
 }
 
-// API persistance unifiée (choisit File si dispo, sinon LS)
+// --- API unifiée ---
+
 async function loadScores() {
   if (hasCordovaFile()) {
     try { return await loadScoresFile(); } catch (_) {}
   }
   return loadScoresLS();
 }
+
 async function saveScores(arr) {
   if (hasCordovaFile()) {
     try { return await saveScoresFile(arr); } catch (_) {}
   }
   return saveScoresLS(arr);
 }
+
 async function clearScores() {
   if (hasCordovaFile()) {
     try { await saveScoresFile([]); return; } catch (_) {}
@@ -256,7 +299,8 @@ async function clearScores() {
   return clearScoresLS();
 }
 
-// Ajoute un score, trie (score desc, temps asc), puis retourne le Top5
+// Ajoute un score, trie (score DESC puis temps ASC), renvoie le Top 5.
+// ⚠️ On tronque le nom côté client pour éviter les abus.
 async function addScore(name, score, ms) {
   const clean = (name || 'Anonyme').trim().slice(0, 30);
   const list = await loadScores();
@@ -266,7 +310,7 @@ async function addScore(name, score, ms) {
   return list.slice(0, 5);
 }
 
-// Affiche la liste du Top5 (appelé sur l'écran "leaderboard")
+// Met à jour l’UI du classement
 async function showLeaderboard() {
   const list = await loadScores();
   list.sort((a, b) => (b.score - a.score) || (a.ms - b.ms));
@@ -277,8 +321,8 @@ async function showLeaderboard() {
     : '<li>Aucun score pour le moment</li>';
 }
 
-/* --- Événements / Bindings UI --- */
-// On lie les boutons/inputs une seule fois (deviceready ou web)
+/* ---------- Events / Bindings UI ---------- */
+
 function bindUI() {
   /* Accueil */
   byId('btn-start').onclick = startGame;
@@ -286,8 +330,14 @@ function bindUI() {
 
   /* Quiz */
   byId('answer-form').addEventListener('submit', submitAnswer);
-  // "Suivant" force la question suivante (utile si l'image/nom a été vu)
-  byId('btn-skip').onclick = () => { state.qIndex++; (state.qIndex >= TOTAL_Q) ? submitEnd() : nextQuestion(); };
+
+  // Bouton “Suivant” : on incrémente l’index et on enchaîne.
+  // Petite fonction interne "submitEnd" pour éviter la duplication.
+  byId('btn-skip').onclick = () => {
+    state.qIndex++;
+    (state.qIndex >= TOTAL_Q) ? submitEnd() : nextQuestion();
+  };
+
   function submitEnd() {
     stopTimer();
     byId('final-score').textContent = `Score: ${state.score}/${TOTAL_Q}`;
@@ -298,12 +348,12 @@ function bindUI() {
   /* Résultat */
   byId('btn-save').onclick = async () => {
     const name = byId('player-name').value || 'Anonyme';
-    byId('btn-save').disabled = true;           // anti double-clic
+    byId('btn-save').disabled = true;           // anti double-clic réseau
     const top = await addScore(name, state.score, state.elapsedMs);
     byId('player-name').value = '';
     byId('btn-save').disabled = false;
 
-    // Met à jour le Top5 et bascule directement sur l'écran classement
+    // Affiche immédiatement le Top 5 et bascule vers l’écran
     byId('leader-list').innerHTML = top
       .map(x => `<li><b>${escapeHtml(x.name)}</b> — ${x.score}/${TOTAL_Q} — ${fmt(x.ms)}</li>`)
       .join('');
@@ -314,9 +364,8 @@ function bindUI() {
   byId('btn-home-1').onclick = () => show('home');
   byId('btn-home-2').onclick = () => show('home');
 
-  /* 🔹 Bouton Reset classement (ajouté dynamiquement)
-     Avantage: pas besoin de modifier le HTML, et on garde l'écran propre.
-  */
+  /* 🔹 Bouton de reset du classement (créé dynamiquement)
+     → Pas besoin de changer le HTML : on ajoute le bouton ici. */
   const resetBtn = document.createElement('button');
   resetBtn.textContent = 'Réinitialiser le classement';
   resetBtn.id = 'btn-reset-scores';
@@ -330,13 +379,14 @@ function bindUI() {
   };
 }
 
-/* --- Entrée de l’app --- */
-// Sur mobile (cordova), on attend le "deviceready" pour éviter des erreurs de plugins.
+/* ---------- Entrée de l’application ---------- */
+
+// Sur device : attendre “deviceready” (sinon plugins non init → erreurs)
 document.addEventListener('deviceready', () => {
   bindUI();
 });
 
-// En mode navigateur (test rapide), cordova.js n'existe pas : on bind directement.
+// Sur web : pas de cordova.js → on bind directement
 if (!window.cordova) {
   bindUI();
 }
