@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="referrer" content="no-referrer" />
+
+  <!-- Content Security Policy : stricte et compatible Cordova -->
+  <meta http-equiv="Content-Security-Policy"
+        content="
+          default-src 'self';
+          base-uri 'self';
+          object-src 'none';
+          frame-ancestors 'none';
+
+          script-src 'self' 'unsafe-eval' gap: cdvfile:;
+          style-src  'self' 'unsafe-inline';
+
+          img-src    'self' data: blob: file: content: cdvfile: https://tyradex.vercel.app;
+          connect-src 'self' https://tyradex.vercel.app;
+          font-src   'self' data:;
+          media-src  'self' data: blob: file: content: cdvfile:;
+        ">
+
+  <title>PokéQuiz</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <noscript>Activez JavaScript pour utiliser l’application.</noscript>
+
+  <div id="app" role="application" aria-label="PokéQuiz">
+
+    <!-- Accueil -->
+    <section id="screen-home" class="screen active" aria-labelledby="home-title">
+      <h1 id="home-title">PokéQuiz</h1>
+      <button id="btn-start" type="button" aria-label="Commencer le quiz">Commencer le quiz</button>
+      <button id="btn-leaderboard" type="button" aria-label="Voir le classement">Voir le classement</button>
+    </section>
+
+    <!-- Quiz -->
+    <section id="screen-quiz" class="screen" aria-labelledby="quiz-title">
+      <h2 id="quiz-title" class="sr-only">Quiz</h2>
+      <div class="quiz-top" aria-live="polite">
+        <span id="count">Question 1/10</span>
+        <span id="timer">00:00</span>
+      </div>
+
+      <img id="poke-img" alt="Qui est-ce ?" referrerpolicy="no-referrer" />
+
+      <form id="answer-form" autocomplete="off" novalidate>
+        <label for="answer" class="sr-only">Nom du Pokémon</label>
+        <input id="answer"
+               inputmode="text"
+               autocapitalize="none"
+               autocorrect="off"
+               spellcheck="false"
+               placeholder="Nom du Pokémon" />
+        <button type="submit" aria-label="Valider la réponse">Valider</button>
+      </form>
+
+      <div id="feedback" aria-live="polite"></div>
+      <button id="btn-skip" type="button" aria-label="Passer à la question suivante">Suivant ▶</button>
+    </section>
+
+    <!-- Résultat -->
+    <section id="screen-result" class="screen" aria-labelledby="result-title">
+      <h2 id="result-title">Résultat</h2>
+      <p id="final-score">Score: 0/10</p>
+      <p id="final-time">Temps: 00:00</p>
+
+      <label for="player-name" class="sr-only">Votre nom</label>
+      <input id="player-name"
+             placeholder="Votre nom"
+             maxlength="30"
+             autocomplete="off" />
+
+      <button id="btn-save" type="button">Sauvegarder</button>
+      <button id="btn-go-leaderboard" type="button">Voir le classement</button>
+      <button id="btn-home-1" type="button">Accueil</button>
+    </section>
+
+    <!-- Classement -->
+    <section id="screen-leaderboard" class="screen" aria-labelledby="leader-title">
+      <h2 id="leader-title">Top 5</h2>
+      <ol id="leader-list"></ol>
+      <button id="btn-home-2" type="button">Accueil</button>
+    </section>
+
+  </div>
+
+  <!-- Scripts externes uniquement (pas d’inline); 'defer' pour éviter le blocking -->
+  <script src="cordova.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>

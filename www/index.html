@@ -1,0 +1,90 @@
+<!doctype html> <!-- Indique que le document est en HTML5 -->
+<html lang="fr"> <!-- Définit la langue du document comme français -->
+<head>
+  <meta charset="utf-8" /> <!-- Encodage UTF-8 pour gérer les accents -->
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" /> 
+  <!-- Assure l’adaptation aux écrans mobiles (responsive) -->
+  
+  <meta name="format-detection" content="telephone=no" /> 
+  <!-- Empêche iOS de transformer automatiquement les numéros en liens cliquables -->
+  
+  <meta name="color-scheme" content="dark light" /> 
+  <!-- Indique que le site peut s’adapter aux thèmes clair et sombre -->
+  
+  <title>PokéQuiz</title> <!-- Titre affiché dans l’onglet ou sur l’écran d’accueil -->
+
+  <!-- Feuille de style principale -->
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Vidéo de fond qui tourne en boucle (sans son, optimisée pour mobile) -->
+  <video id="bgVideo" autoplay muted loop playsinline preload="auto" aria-hidden="true">
+    <source src="video/bg.mp4" type="video/mp4" />
+  </video>
+
+  <!-- Voile sombre par-dessus la vidéo pour améliorer la lisibilité du texte -->
+  <div id="overlay" aria-hidden="true"></div>
+
+  <!-- Conteneur principal de l’application -->
+  <div id="app">
+
+    <!-- === Page d’accueil === -->
+    <section id="screen-home" class="screen active" role="region" aria-label="Accueil">
+      <h1>PokéQuiz</h1> <!-- Titre du jeu -->
+      <button id="btn-start">Commencer le quiz</button> <!-- Bouton pour lancer le jeu -->
+      <button id="btn-leaderboard" data-variant="ghost">Voir le classement</button> <!-- Bouton pour afficher le classement -->
+    </section>
+
+    <!-- === Page du quiz === -->
+    <section id="screen-quiz" class="screen" role="region" aria-label="Quiz">
+      <!-- En-tête du quiz avec le numéro de la question et le timer -->
+      <div class="quiz-top">
+        <span id="count">Question 1/10</span> <!-- Affiche la progression -->
+        <span id="timer" aria-live="polite">00:00</span> <!-- Affiche le temps écoulé -->
+      </div>
+
+      <!-- Image du Pokémon (par défaut en NB, colorée après réponse) -->
+      <img id="poke-img" alt="Qui est-ce ?" />
+
+      <!-- Formulaire pour entrer la réponse -->
+      <form id="answer-form" autocomplete="off">
+        <input id="answer" placeholder="Nom du Pokémon" inputmode="text" autocomplete="off" />
+        <button type="submit">Valider</button>
+      </form>
+
+      <!-- Zone qui affiche la correction (Bonne/Mauvaise réponse) -->
+      <div id="feedback" aria-live="polite"></div>
+
+      <!-- Bouton pour passer à la question suivante -->
+      <button id="btn-skip" data-variant="ghost">Suivant ▶</button>
+    </section>
+
+    <!-- === Page de résultat === -->
+    <section id="screen-result" class="screen" role="region" aria-label="Résultat">
+      <h2>Résultat</h2> <!-- Titre de la page -->
+      <p id="final-score">Score: 0/10</p> <!-- Affiche le score final -->
+      <p id="final-time">Temps: 00:00</p> <!-- Affiche le temps total -->
+      
+      <!-- Champ pour saisir le nom du joueur avant sauvegarde -->
+      <input id="player-name" placeholder="Votre nom" maxlength="30" />
+      
+      <!-- Boutons d’action -->
+      <button id="btn-save">Sauvegarder</button> <!-- Sauvegarde le score -->
+      <button id="btn-go-leaderboard" data-variant="ghost">Voir le classement</button> <!-- Redirige vers le classement -->
+      <button id="btn-home-1" data-variant="ghost">Accueil</button> <!-- Retour à l’accueil -->
+    </section>
+
+    <!-- === Page du classement === -->
+    <section id="screen-leaderboard" class="screen" role="region" aria-label="Classement">
+      <h2>Top 5</h2> <!-- Titre du classement -->
+      <ol id="leader-list"></ol> <!-- Liste ordonnée affichant les meilleurs scores -->
+      <button id="btn-home-2" data-variant="ghost">Accueil</button> <!-- Retour à l’accueil -->
+    </section>
+  </div>
+
+  <!-- Scripts nécessaires -->
+  <script src="cordova.js"></script> <!-- Librairie Cordova (générée automatiquement) -->
+  <script src="app.js" defer></script> <!-- Code principal de l’application -->
+</body>
+</html>
