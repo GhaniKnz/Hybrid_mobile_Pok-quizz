@@ -22,7 +22,7 @@ const byId = (id) => document.getElementById(id);
 
 // Affiche un écran et masque les autres.
 // Astuce : on garde le même HTML et on bascule juste la classe .active.
-// ⚠️ Les IDs doivent être "screen-home", "screen-quiz", etc.
+// Les IDs doivent être "screen-home", "screen-quiz", etc.
 function show(screenName) {
   ['home', 'quiz', 'result', 'leaderboard'].forEach(n =>
     byId(`screen-${n}`).classList.remove('active')
@@ -132,7 +132,7 @@ async function nextQuestion() {
   byId('count').textContent = `Question ${state.qIndex + 1}/${TOTAL_Q}`;
 
   try {
-    await fetchPokemon();  // ⚠️ await → la fonction est async
+    await fetchPokemon();  //  await → la fonction est async
   } catch (e) {
     console.error(e);
     byId('feedback').textContent = 'Erreur API – réessayez';
@@ -154,9 +154,9 @@ async function submitAnswer(e) {
 
   if (ok) {
     state.score++;
-    byId('feedback').textContent = `✅ Correct ! (${state.current.name})`;
+    byId('feedback').textContent = ` Correct ! (${state.current.name})`;
   } else {
-    byId('feedback').textContent = `❌ Mauvais… C’était : ${state.current.name}`;
+    byId('feedback').textContent = ` Incorrect… C’était : ${state.current.name}`;
   }
 
   // Révèle l’image (retire le filtre NB)
@@ -300,7 +300,7 @@ async function clearScores() {
 }
 
 // Ajoute un score, trie (score DESC puis temps ASC), renvoie le Top 5.
-// ⚠️ On tronque le nom côté client pour éviter les abus.
+// On tronque le nom côté client pour éviter les abus.
 async function addScore(name, score, ms) {
   const clean = (name || 'Anonyme').trim().slice(0, 30);
   const list = await loadScores();
@@ -375,7 +375,7 @@ function bindUI() {
   resetBtn.onclick = async () => {
     await clearScores();
     await showLeaderboard();
-    alert('Classement réinitialisé ✅');
+    alert('Classement réinitialisé');
   };
 }
 
