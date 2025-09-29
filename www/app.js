@@ -1,11 +1,4 @@
-/* ===== PokéQuiz – app.js =====
-   - Quiz 10 questions (API Tyradex)
-   - Image NB pendant la question, couleur après réponse
-   - Timer + score
-   - Sauvegarde nom/score/temps
-   - Classement Top 5 (+ reset)
-   - Persistance: fichier (cordova-plugin-file) ou localStorage en navigateur
-================================ */
+/* ===== PokéQuiz – app.js ===== */
 
 /* ---------- Constantes & utilitaires ---------- */
 
