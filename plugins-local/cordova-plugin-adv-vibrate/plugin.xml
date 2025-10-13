@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin id="cordova-plugin-adv-vibrate"
+    version="1.0.0"
+    xmlns="http://apache.org/cordova/ns/plugins/1.0"
+    xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <name>AdvancedVibrate</name>
+    <description>Advanced vibration pattern</description>
+
+    <!-- Expose le module JS "AdvVibrate" sur window.AdvVibrate -->
+    <js-module name="advVibrate" src="www/advVibrate.js">
+        <clobbers target="AdvVibrate"/>
+    </js-module>
+
+    <platform name="android">
+        <!-- Déclare le service natif pour Cordova (mapping nom -> classe Java) -->
+        <config-file target="res/xml/config.xml" parent="/*">
+            <feature name="AdvancedVibrate">
+                <param name="android-package" value="com.ghani.advvibrate.AdvancedVibrate"/>
+                <param name="onload" value="false"/>
+            </feature>
+        </config-file>
+
+        <!-- Permission vibration -->
+        <config-file parent="/manifest" target="AndroidManifest.xml">
+            <uses-permission android:name="android.permission.VIBRATE"/>
+        </config-file>
+
+        <!-- Copie la classe Java dans le bon package -->
+        <source-file src="src/android/AdvancedVibrate.java"
+            target-dir="src/com/ghani/advvibrate"/>
+    </platform>
+</plugin>

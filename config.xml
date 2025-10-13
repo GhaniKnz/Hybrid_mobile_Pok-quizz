@@ -10,8 +10,8 @@
     <access origin="*" />
     <allow-intent href="http://*/*" />
     <allow-intent href="https://*/*" />
-    <preference name="AndroidInsecureFileModeEnabled" value="true" />
     <preference name="AllowInlineMediaPlayback" value="true" />
     <preference name="AndroidLaunchMode" value="singleTask" />
-    <plugin name="cordova-plugin-file" spec="1" />
+    <preference name="AndroidPersistentFileLocation" value="Internal" />
+    <plugin name="cordova-plugin-file" spec="^7.0.0" />
 </widget>

@@ -1,0 +1,11 @@
+{
+  "name": "cordova-plugin-adv-vibrate",
+  "version": "1.0.0",
+  "description": "Advanced vibration wrapper",
+  "cordova": {
+    "id": "cordova-plugin-adv-vibrate",
+    "platforms": ["android"]
+  },
+  "keywords": ["cordova", "vibration"],
+  "license": "UNLICENSED"
+}
