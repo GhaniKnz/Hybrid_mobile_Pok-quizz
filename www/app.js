@@ -1,6 +1,3 @@
-<<<<<<< HEAD
-/* ===== PokéQuiz – app.js ===== */
-=======
 /* ===== PokéQuiz – app.js =====
    - Quiz 10 questions (API Tyradex)
    - Image NB pendant la question, couleur après réponse
@@ -8,7 +5,7 @@
    - Sauvegarde nom/score/temps
    - Classement Top 5 (+ reset)
    - Persistance: fichier (cordova-plugin-file) ou localStorage en navigateur
->>>>>>> 6dc84a0 (update: ajout plugin vibration + corrections PokéQuiz)
+
 
 'use strict';
 
@@ -25,15 +22,9 @@ const DB_FILE = 'scores.json';
 const $   = (s)  => document.querySelector(s);
 const byId = (id) => document.getElementById(id);
 
-<<<<<<< HEAD
-// Affiche un écran et masque les autres.
-// Astuce : on garde le même HTML et on bascule juste la classe .active.
-// Les IDs doivent être "screen-home", "screen-quiz", etc.
-=======
 // Bascule d’un "écran" (section) à l’autre.
 // ⚠️ Chaque section doit avoir un id "screen-xxx" ET la classe "screen" dans le HTML.
 // On enlève .active partout et on la remet sur l'écran demandé.
->>>>>>> 6dc84a0 (update: ajout plugin vibration + corrections PokéQuiz)
 function show(screenName) {
   ['home', 'quiz', 'result', 'leaderboard'].forEach(n =>
     byId(`screen-${n}`).classList.remove('active')
@@ -71,7 +62,7 @@ let timerInt = null; // identifiant du setInterval (pour pouvoir l’arrêter pr
 
 /* --- Timer --- */
 // Lance le chrono et met à jour l’affichage de façon régulière.
-// 📝 300–500ms suffit, inutile de rafraîchir plus vite (battery/perf).
+// 300–500ms suffit, inutile de rafraîchir plus vite (battery/perf).
 function startTimer() {
   state.startMs = Date.now();
   byId('timer').textContent = '00:00';
@@ -88,7 +79,7 @@ function stopTimer() {
 
 /* --- Tirage Pokémon + API --- */
 // Tire un ID aléatoire (ici borne max 1025, adapte si l’API grandit)
-// ⚠️ le fait d’avoir un Set askedIds évite de reposer le même Pokémon.
+// le fait d’avoir un Set askedIds évite de reposer le même Pokémon.
 function randId() { return Math.floor(Math.random() * 1025) + 1; }
 
 // Récupère un nouveau Pokémon non encore demandé.
@@ -130,18 +121,14 @@ async function fetchPokemon() {
 
 /* --- Flux du Quiz --- */
 // Prépare l’UI, met à jour le compteur, puis va chercher un nouveau Pokémon.
-//  nextQuestion() est async car fetchPokemon() l’est.
+// nextQuestion() est async car fetchPokemon() l’est.
 async function nextQuestion() {
   byId('feedback').textContent = '';
   byId('answer').value = '';
   byId('count').textContent = `Question ${state.qIndex + 1}/${TOTAL_Q}`;
 
   try {
-<<<<<<< HEAD
-    await fetchPokemon();  //  await → la fonction est async
-=======
     await fetchPokemon();
->>>>>>> 6dc84a0 (update: ajout plugin vibration + corrections PokéQuiz)
   } catch (e) {
     console.error(e);
     // On affiche un message "soft" pour ne pas bloquer l’app visuellement
@@ -167,7 +154,7 @@ function vibrateFinish() { vibratePattern([120, 80, 120, 80, 160]); } // 🏁 fi
 
 // Validation d’une réponse :
 // - comparaison en minuscules (on standardise l’input)
-// - feedback immédiat (correcte / incorrecte)
+// - feedback immédiat (✅ / ❌)
 // - on enlève le NB pour révéler l’image couleur
 // - fin de partie si on atteint TOTAL_Q ; sinon pause 4s puis question suivante
 async function submitAnswer(e) {
@@ -180,17 +167,11 @@ async function submitAnswer(e) {
 
   if (ok) {
     state.score++;
-<<<<<<< HEAD
-    byId('feedback').textContent = ` Correct ! (${state.current.name})`;
-  } else {
-    byId('feedback').textContent = ` Incorrect… C’était : ${state.current.name}`;
-=======
     vibrateGood(); // ✅
     byId('feedback').textContent = `✅ Correct ! (${state.current.name})`;
   } else {
     vibrateBad(); // ❌
     byId('feedback').textContent = `❌ Mauvais… C’était : ${state.current.name}`;
->>>>>>> 6dc84a0 (update: ajout plugin vibration + corrections PokéQuiz)
   }
 
   // Révèle l’image (on enlève le filtre NB)
@@ -229,7 +210,7 @@ function startGame() {
    2) localStorage (navigateur/émulateur) → plus simple mais moins "système"
    → Les fonctions loadScores / saveScores / clearScores choisissent automatiquement.
 
-   ⚠️ PROBLÈME CLASSIQUE corrigé ici :
+   PROBLÈME CLASSIQUE corrigé ici :
    - Si l’écriture fichier échoue, on tombait en localStorage (OK),
      mais au prochain chargement on relisait d’abord le FICHIER vide → “Aucun score”.
    - Solution : mémoriser le backend qui marche (‘file’ ou ‘ls’) dans localStorage
@@ -279,7 +260,7 @@ async function loadScoresFile() {
 }
 
 // Écrit le tableau complet dans le fichier (on remplace le contenu).
-//  Ici on n’append pas ; on réécrit tout à chaque sauvegarde (simple et sûr).
+// Ici on n’append pas ; on réécrit tout à chaque sauvegarde (simple et sûr).
 async function saveScoresFile(arr) {
   const dir = await resolveDataDir();
   return new Promise((resolve, reject) => {
@@ -401,15 +382,10 @@ async function clearScores() {
   }
 }
 
-<<<<<<< HEAD
-// Ajoute un score, trie (score DESC puis temps ASC), renvoie le Top 5.
-// On tronque le nom côté client pour éviter les abus.
-=======
 // Ajout d’un score :
 // - on normalise le nom (trim + max 30 caractères) pour éviter le "spam"
 // - tri : score décroissant, puis temps croissant (meilleur temps en cas d’égalité)
 // - on persiste TOUTE la liste, puis on retourne seulement le Top 5 pour l’affichage
->>>>>>> 6dc84a0 (update: ajout plugin vibration + corrections PokéQuiz)
 async function addScore(name, score, ms) {
   const clean = (name || 'Anonyme').trim().slice(0, 30);
   const list = await loadScores();
@@ -484,14 +460,14 @@ function bindUI() {
   resetBtn.onclick = async () => {
     await clearScores();
     await showLeaderboard();
-    alert('Classement réinitialisé');
+    alert('Classement réinitialisé ✅');
   };
 }
 
 /* --- Entrée App --- */
 // Sur mobile : on attend que Cordova soit prêt (plugins initialisés)
 document.addEventListener('deviceready', () => {
-  // log d’info plateforme + présence du plugin de vibration
+  // (optionnel) log d’info plateforme + présence du plugin de vibration
   try {
     console.log('[Cordova] platformId =', cordova?.platformId);
     console.log('[AdvVibrate] present =', !!(window.AdvVibrate && window.AdvVibrate.pattern));
